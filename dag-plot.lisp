@@ -118,6 +118,26 @@
     (format t "Started *dag-plot-server*. It is available at~%  http://~a:~a"
             address port)))
 
+(let ((page-cache (make-hash-table :test #'equal)))
+  (defun cache (page)
+    (alexandria:ensure-gethash
+     page
+     page-cache
+     (alexandria:read-file-into-string
+      (merge-pathnames page (asdf:component-pathname (asdf:find-system "dag-plot")))))))
+
+(hunchentoot:define-easy-handler (root :uri "/") ()
+  (cache "index.html"))
+
+(hunchentoot:define-easy-handler (index.html :uri "/index.html") ()
+  (cache "index.html"))
+
+(hunchentoot:define-easy-handler (index.css :uri "/index.css") ()
+  (cache "index.css"))
+
+(hunchentoot:define-easy-handler (index.js :uri "/index.js") ()
+  (cache "index.js"))
+
 (hunchentoot:define-easy-handler (dag-string-handler :uri "/dag-string/") ()
   (setf (hunchentoot:content-type*) "text/json")
   *dag-string*)
@@ -142,6 +162,10 @@
                                objects)
            nil)))
   (ensure-dag-plot-server port address))
+
+(cache "index.html")
+(cache "index.js")
+(cache "index.css")
 
 ;; (plot (pl-theorem-prover:tableaux-nodes
 ;;        (nth-value 1
